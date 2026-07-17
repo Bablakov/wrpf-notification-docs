@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WRPF Notification Bot — документация</title>
+<meta name="description" content="Полная документация Telegram/ВК-бота уведомлений федерации WRPF: как устроен, как разработан и как им пользоваться.">
+<style>
+  :root{
+    --bg:#f7f7f9; --panel:#ffffff; --ink:#16181d; --muted:#5b6270;
+    --line:#e6e8ee; --accent:#e11d2a; --accent-ink:#fff;
+    --code-bg:#0f1220; --code-ink:#e7e9f3; --chip:#f0f1f5;
+    --ok:#12855b; --warn:#b5680b;
+    --shadow:0 1px 2px rgba(16,18,29,.06),0 8px 24px rgba(16,18,29,.06);
+    --radius:14px; --maxw:1180px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0c0d12; --panel:#14161d; --ink:#e9eaf0; --muted:#9aa2b1;
+      --line:#242833; --accent:#ff4d5a; --accent-ink:#12010a;
+      --code-bg:#0a0b12; --code-ink:#e7e9f3; --chip:#1b1e28;
+      --ok:#3ad39b; --warn:#f0b45f;
+      --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#0c0d12; --panel:#14161d; --ink:#e9eaf0; --muted:#9aa2b1;
+    --line:#242833; --accent:#ff4d5a; --accent-ink:#12010a;
+    --code-bg:#0a0b12; --code-ink:#e7e9f3; --chip:#1b1e28;
+    --ok:#3ad39b; --warn:#f0b45f;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35);
+  }
+  :root[data-theme="light"]{
+    --bg:#f7f7f9; --panel:#ffffff; --ink:#16181d; --muted:#5b6270;
+    --line:#e6e8ee; --accent:#e11d2a; --accent-ink:#fff;
+    --code-bg:#0f1220; --code-ink:#e7e9f3; --chip:#f0f1f5;
+    --ok:#12855b; --warn:#b5680b;
+    --shadow:0 1px 2px rgba(16,18,29,.06),0 8px 24px rgba(16,18,29,.06);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ubuntu,"Helvetica Neue",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  code,kbd,pre{font-family:"SF Mono",ui-monospace,"JetBrains Mono",Consolas,"Liberation Mono",monospace}
+
+  /* Layout */
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 20px}
+  .layout{display:grid;grid-template-columns:260px 1fr;gap:38px;align-items:start;
+    max-width:var(--maxw);margin:0 auto;padding:0 20px}
+  nav.side{position:sticky;top:18px;align-self:start;padding:18px 0;max-height:calc(100vh - 36px);overflow:auto}
+  nav.side .grp{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);
+    margin:16px 12px 6px;font-weight:700}
+  nav.side a{display:block;padding:7px 12px;border-radius:9px;color:var(--muted);font-size:14.5px;font-weight:500}
+  nav.side a:hover{background:var(--chip);color:var(--ink);text-decoration:none}
+  main{min-width:0;padding-bottom:80px}
+
+  /* Hero */
+  header.hero{background:
+      radial-gradient(1200px 400px at 80% -50%, rgba(225,29,42,.18), transparent 60%),
+      linear-gradient(180deg, var(--panel), var(--bg));
+    border-bottom:1px solid var(--line);padding:54px 0 40px;margin-bottom:20px}
+  .badgerow{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+  .chip{background:var(--chip);border:1px solid var(--line);border-radius:999px;
+    padding:5px 12px;font-size:13px;color:var(--muted);font-weight:600}
+  .chip b{color:var(--ink)}
+  h1{font-size:clamp(30px,5vw,46px);line-height:1.08;margin:.1em 0 .2em;letter-spacing:-.02em}
+  .kicker{display:inline-flex;align-items:center;gap:8px;color:var(--accent);font-weight:800;
+    text-transform:uppercase;letter-spacing:.12em;font-size:13px}
+  .kicker::before{content:"";width:26px;height:3px;background:var(--accent);border-radius:2px}
+  .lede{font-size:19px;color:var(--muted);max-width:70ch;margin:.4em 0 0}
+  .status{display:inline-flex;align-items:center;gap:9px;margin-top:20px;background:var(--panel);
+    border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-weight:600;font-size:14px;box-shadow:var(--shadow)}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 22%,transparent)}
+
+  /* Sections */
+  section{scroll-margin-top:20px;margin:46px 0}
+  h2{font-size:27px;letter-spacing:-.01em;margin:0 0 6px;padding-bottom:0}
+  h2 .num{color:var(--accent);font-weight:800;margin-right:10px;font-variant-numeric:tabular-nums}
+  .sub{color:var(--muted);margin:0 0 22px;font-size:16px}
+  h3{font-size:19px;margin:30px 0 8px}
+  p{margin:.5em 0}
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:22px 24px;box-shadow:var(--shadow)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14.5px}
+  .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+  th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:var(--chip);font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)}
+  tr:last-child td{border-bottom:none}
+  td code{color:var(--accent)}
+
+  pre{background:var(--code-bg);color:var(--code-ink);padding:16px 18px;border-radius:12px;
+    overflow-x:auto;font-size:13.5px;line-height:1.6;border:1px solid rgba(255,255,255,.06)}
+  p code,li code,td code{background:var(--chip);padding:2px 6px;border-radius:6px;font-size:.9em}
+
+  .steps{counter-reset:s;list-style:none;padding:0;margin:14px 0}
+  .steps>li{position:relative;padding:14px 16px 14px 58px;border:1px solid var(--line);
+    border-radius:12px;margin:10px 0;background:var(--panel)}
+  .steps>li::before{counter-increment:s;content:counter(s);position:absolute;left:14px;top:12px;
+    width:30px;height:30px;border-radius:9px;background:var(--accent);color:var(--accent-ink);
+    display:grid;place-items:center;font-weight:800;font-size:15px}
+  .steps>li b{display:block;margin-bottom:2px}
+
+  .btnlabel{display:inline-block;background:var(--chip);border:1px solid var(--line);border-radius:8px;
+    padding:2px 9px;font-weight:600;font-size:.92em;white-space:nowrap}
+
+  .note{border-left:4px solid var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--panel));
+    padding:14px 18px;border-radius:0 12px 12px 0;margin:16px 0}
+  .note.warn{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,var(--panel))}
+  .note.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,var(--panel))}
+  .note b{color:var(--ink)}
+
+  .feat{display:flex;gap:14px;align-items:flex-start}
+  .feat .ico{font-size:22px;line-height:1;flex:0 0 auto;margin-top:2px}
+  .feat h3{margin:.1em 0 .1em;font-size:16.5px}
+  .feat p{margin:0;color:var(--muted);font-size:14.5px}
+
+  /* Architecture diagram */
+  .arch{display:grid;gap:14px;margin:18px 0}
+  .arch .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .box{border:1.5px solid var(--line);border-radius:12px;padding:16px;background:var(--panel)}
+  .box.core{border-color:var(--accent);border-style:dashed}
+  .box h4{margin:0 0 4px;font-size:15px;display:flex;align-items:center;gap:8px}
+  .box .tag{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;
+    background:var(--chip);color:var(--muted);padding:2px 8px;border-radius:999px}
+  .box p{margin:2px 0 0;color:var(--muted);font-size:13.5px}
+
+  .role{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .role h4{margin:0;padding:12px 16px;background:var(--chip);font-size:15px}
+  .role .body{padding:12px 16px}
+  .role .body .btnlabel{margin:3px 4px 3px 0}
+
+  footer{border-top:1px solid var(--line);padding:34px 0;color:var(--muted);font-size:14px}
+  .theme-toggle{position:fixed;right:16px;bottom:16px;z-index:20;background:var(--panel);
+    border:1px solid var(--line);border-radius:999px;padding:10px 14px;cursor:pointer;
+    box-shadow:var(--shadow);font-weight:600;color:var(--ink);font-size:14px}
+
+  @media (max-width:900px){
+    .layout{grid-template-columns:1fr;gap:0}
+    nav.side{position:static;max-height:none;border-bottom:1px solid var(--line);
+      display:flex;flex-wrap:wrap;gap:4px;padding:12px 0}
+    nav.side .grp{width:100%;margin:8px 12px 2px}
+    .grid2,.grid3,.arch .row{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="kicker">Федерация пауэрлифтинга WRPF</span>
+    <h1>WRPF Notification Bot</h1>
+    <p class="lede">Бот уведомлений о турнирах в <b>Telegram</b> и <b>ВКонтакте</b>. Подписчики
+      получают анонсы, а модераторы одним нажатием рассылают пост или персональное
+      приглашение-картинку всем сразу.</p>
+    <div class="badgerow">
+      <span class="chip">Платформа: <b>.NET 9 / C#</b></span>
+      <span class="chip">Telegram: <b>Telegram.Bot</b></span>
+      <span class="chip">Картинки: <b>SkiaSharp</b></span>
+      <span class="chip">База: <b>SQLite</b></span>
+      <span class="chip">Хостинг: <b>Docker · ЕС</b></span>
+    </div>
+    <div class="status"><span class="dot"></span> Telegram-бот развёрнут и работает 24/7</div>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="side">
+    <div class="grp">О проекте</div>
+    <a href="#overview">Обзор</a>
+    <a href="#stack">Технологии</a>
+    <a href="#architecture">Архитектура</a>
+    <a href="#features">Возможности</a>
+    <div class="grp">Руководство</div>
+    <a href="#guide-user">Для подписчика</a>
+    <a href="#guide-mod">Для модератора</a>
+    <a href="#roles">Роли и права</a>
+    <div class="grp">Разработка</div>
+    <a href="#deploy">Как развёрнут</a>
+    <a href="#data">Данные и надёжность</a>
+    <a href="#faq">Вопросы</a>
+  </nav>
+
+  <main>
+
+    <!-- OVERVIEW -->
+    <section id="overview">
+      <h2><span class="num">01</span>Обзор</h2>
+      <p class="sub">Что это за проект и какую задачу он решает.</p>
+      <div class="card">
+        <p>Цель — <b>уведомлять участников федерации WRPF о турнирах</b>. Модератор готовит анонс
+        или персональное приглашение и рассылает подписчикам в Telegram и ВКонтакте. Весь
+        интерфейс — <b>кнопочный</b>: не нужно запоминать команды.</p>
+        <p style="margin-bottom:0">С июня 2026 проект разделён на <b>два независимых сервиса</b> — у каждого
+        свой сервер и своя база данных:</p>
+      </div>
+
+      <div class="arch" style="margin-top:16px">
+        <div class="row">
+          <div class="box">
+            <h4>🟦 Telegram-сервис <span class="tag">хостинг: ЕС</span></h4>
+            <p>Бот в Telegram, long polling, своя база подписчиков. Развёрнут <b>за рубежом (Нидерланды)</b>.</p>
+          </div>
+          <div class="box">
+            <h4>🟪 ВК-сервис <span class="tag">хостинг: РФ</span></h4>
+            <p>Бот сообщества ВКонтакте, Bots Long Poll, своя база. Может жить в РФ.</p>
+          </div>
+        </div>
+        <div class="box core">
+          <h4>⚙️ Core — общее ядро <span class="tag">библиотека</span></h4>
+          <p>Общая логика для обоих: персонализация <code>{имя}</code>, разбор цвета, генерация
+          картинок-приглашений. «Одинаковая логика работы» в обоих ботах.</p>
+        </div>
+      </div>
+
+      <div class="note">
+        <b>Почему два раздельных сервиса.</b> В 2026 году Telegram в РФ фактически заблокирован —
+        его Bot API не проходит из российских дата-центров. ВКонтакте же остаётся домашней и
+        стабильной площадкой. Поэтому Telegram-бот <b>обязан</b> жить за рубежом, а ВК может в РФ.
+        Сервисы полностью независимы: между серверами нет связи в реальном времени — ломаться нечему,
+        блокировка одного канала не задевает другой. «Связь друг с другом» — это взаимные ссылки
+        в контенте (пост в Telegram зовёт в сообщество ВК и наоборот).
+      </div>
+    </section>
+
+    <!-- STACK -->
+    <section id="stack">
+      <h2><span class="num">02</span>Технологии</h2>
+      <p class="sub">Из чего собран бот и почему выбрано именно это.</p>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Слой</th><th>Технология</th><th>Почему</th></tr></thead>
+          <tbody>
+            <tr><td>Язык / рантайм</td><td><code>C# / .NET 9</code>, Generic Host</td><td>Основной стек, надёжный кроссплатформенный сервис.</td></tr>
+            <tr><td>Telegram</td><td><code>Telegram.Bot 22.10.1</code>, long polling</td><td>Не нужен публичный домен и SSL — только исходящие соединения.</td></tr>
+            <tr><td>ВКонтакте</td><td>«сырой» <code>HttpClient</code>, Bots Long Poll, <code>v=5.199</code></td><td>Малая зависимость, нет лага версий API, не тянет <code>Telegram.Bot</code>.</td></tr>
+            <tr><td>Хранилище</td><td><code>SQLite + EF Core</code> (своя БД у каждого сервиса)</td><td>Файловая база, ноль администрирования.</td></tr>
+            <tr><td>Картинки</td><td><code>SkiaSharp 2.88.8</code> (в Core)</td><td>Рисование текста на приглашениях. Не ImageSharp — у того платная лицензия.</td></tr>
+            <tr><td>Конфигурация</td><td>appsettings + переменные окружения + user-secrets</td><td>Токены не хранятся в репозитории.</td></tr>
+            <tr><td>Тесты</td><td>xUnit + SQLite in-memory</td><td>28 тестов на чистую логику (сборка и тесты «зелёные»).</td></tr>
+            <tr><td>Доставка</td><td>Docker (multi-stage), docker&nbsp;compose</td><td>Одинаковый запуск на любой машине, автоперезапуск 24/7.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ARCHITECTURE -->
+    <section id="architecture">
+      <h2><span class="num">03</span>Архитектура</h2>
+      <p class="sub">Как устроен код: три проекта в одном решении.</p>
+      <pre>src/WrpfNotification.Core/      — общая логика (библиотека), зависит только от SkiaSharp
+src/WrpfNotification.Telegram/  — Telegram-бот (свой exe, своя БД), хостится в ЕС
+src/WrpfNotification.Vk/        — ВК-бот (свой exe, своя БД), хостится в РФ
+tests/WrpfNotification.Tests/   — 28 тестов, ссылаются на все три проекта</pre>
+
+      <h3>Ядро — Core</h3>
+      <div class="tablewrap">
+        <table>
+          <tbody>
+            <tr><td><code>Personalization.cs</code></td><td>подстановка <code>{имя}</code> / <code>{name}</code> в текст поста</td></tr>
+            <tr><td><code>ColorParser.cs</code></td><td>цвет из строки: русское название или HEX (для маркера на приглашении)</td></tr>
+            <tr><td><code>InvitationImageService.cs</code></td><td>находит на шаблоне область по цвету и вписывает имя каждого получателя</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Telegram-сервис — ключевые узлы</h3>
+      <div class="tablewrap">
+        <table>
+          <tbody>
+            <tr><td><code>Program.cs</code></td><td>хост, DI, создание базы при первом запуске, загрузка админов</td></tr>
+            <tr><td><code>BotHostedService.cs</code></td><td>long polling; устойчивый старт (переживает запуск раньше сети)</td></tr>
+            <tr><td><code>UpdateHandler.cs</code></td><td>главный роутер: кнопки, команды, «мастера» создания поста/приглашения</td></tr>
+            <tr><td><code>BroadcastService.cs</code></td><td>рассылка поста всем, персонализация <code>{имя}</code>, отчёт модератору</td></tr>
+            <tr><td><code>InvitationBroadcastService.cs</code></td><td>генерация картинки на каждого + рассылка</td></tr>
+            <tr><td><code>AdminRegistry / AdminService</code></td><td>владельцы (из конфига) и динамические админы (в базе)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Ключевые решения</h3>
+      <div class="grid2">
+        <div class="card"><b>Два сервиса вместо монолита</b><p style="color:var(--muted);margin:.3em 0 0">Из-за блокировки Telegram в РФ. Независимость = отказоустойчивость каналов.</p></div>
+        <div class="card"><b>Своя база у каждого</b><p style="color:var(--muted);margin:.3em 0 0">У платформ разные особенности; нет общей точки отказа.</p></div>
+        <div class="card"><b>Long polling, не webhook</b><p style="color:var(--muted);margin:.3em 0 0">Не нужен домен и SSL — только исходящие соединения.</p></div>
+        <div class="card"><b>SkiaSharp вместо ImageSharp</b><p style="color:var(--muted);margin:.3em 0 0">Рисование текста без платной лицензии.</p></div>
+      </div>
+    </section>
+
+    <!-- FEATURES -->
+    <section id="features">
+      <h2><span class="num">04</span>Возможности</h2>
+      <p class="sub">Что бот умеет прямо сейчас.</p>
+      <div class="grid2">
+        <div class="card feat"><div class="ico">🔔</div><div><h3>Подписка кнопками</h3><p>Подписка и отписка одним нажатием в Telegram; командами «подписаться/отписаться» — в ВК.</p></div></div>
+        <div class="card feat"><div class="ico">✏️</div><div><h3>Имя обращения</h3><p>По умолчанию «Фамилия Имя» из Telegram, меняется кнопкой — чтобы обращаться к человеку так, как он хочет.</p></div></div>
+        <div class="card feat"><div class="ico">📢</div><div><h3>Создание и рассылка поста</h3><p>Текст + фото/альбом, обязательный предпросмотр, рассылка всем подписчикам.</p></div></div>
+        <div class="card feat"><div class="ico">🧩</div><div><h3>Персонализация <code>{имя}</code></h3><p>Вставьте <code>{имя}</code> в текст — каждый получит обращение по своему имени.</p></div></div>
+        <div class="card feat"><div class="ico">🖼</div><div><h3>Приглашение-картинка</h3><p>Шаблон + цветной маркер области → бот вписывает имя каждого своим цветом и шрифтом.</p></div></div>
+        <div class="card feat"><div class="ico">👮</div><div><h3>Управление админами</h3><p>Добавление и удаление модераторов прямо из бота; владельца убрать нельзя.</p></div></div>
+        <div class="card feat"><div class="ico">📊</div><div><h3>Лимиты и отчёт</h3><p>Учёт скорости рассылки, авто-деактивация заблокировавших бот, отчёт модератору.</p></div></div>
+        <div class="card feat"><div class="ico">🔒</div><div><h3>Без домена и SSL</h3><p>Только исходящие соединения (long polling) — проще и безопаснее в развёртывании.</p></div></div>
+      </div>
+    </section>
+
+    <!-- USER GUIDE -->
+    <section id="guide-user">
+      <h2><span class="num">05</span>Руководство: для подписчика</h2>
+      <p class="sub">Как получать анонсы турниров. Займёт полминуты.</p>
+      <ol class="steps">
+        <li><b>Откройте бота</b> В Telegram найдите <code>@wrpf_notification_bot</code> и нажмите <span class="btnlabel">Start</span> (или напишите <code>/start</code>). Внизу появятся кнопки.</li>
+        <li><b>Подпишитесь</b> Нажмите <span class="btnlabel">🔔 Подписаться</span>. Бот подтвердит подписку — теперь вы будете получать анонсы соревнований.</li>
+        <li><b>Задайте имя обращения (по желанию)</b> Нажмите <span class="btnlabel">✏️ Изменить имя обращения</span> и напишите, как к вам обращаться (например «Кирилл»). Так персональные анонсы будут звучать естественно.</li>
+        <li><b>Отписка в любой момент</b> Нажмите <span class="btnlabel">🔕 Отписаться</span> — рассылка прекратится. Вернуться можно тем же <span class="btnlabel">🔔 Подписаться</span>.</li>
+      </ol>
+      <div class="grid3">
+        <div class="card feat"><div class="ico">🆔</div><div><h3>Мой ID</h3><p>Кнопка <span class="btnlabel">🆔 Мой ID</span> покажет ваш номер в Telegram (нужен, если вас делают модератором).</p></div></div>
+        <div class="card feat"><div class="ico">ℹ️</div><div><h3>Помощь</h3><p>Кнопка <span class="btnlabel">ℹ️ Помощь</span> — короткая подсказка по кнопкам.</p></div></div>
+        <div class="card feat"><div class="ico">📨</div><div><h3>Что придёт</h3><p>Анонсы турниров и персональные приглашения — текстом и картинками.</p></div></div>
+      </div>
+    </section>
+
+    <!-- MODERATOR GUIDE -->
+    <section id="guide-mod">
+      <h2><span class="num">06</span>Руководство: для модератора</h2>
+      <p class="sub">Как разослать анонс и персональные приглашения всем подписчикам.</p>
+
+      <h3>📢 Создать и разослать пост</h3>
+      <ol class="steps">
+        <li><b>Начните пост</b> Нажмите <span class="btnlabel">📢 Создать пост</span>. Бот перейдёт в режим сборки.</li>
+        <li><b>Пришлите содержимое</b> Отправьте текст и/или фото (можно несколько, в том числе альбомом). Каждое сообщение добавляется в пост.</li>
+        <li><b>Добавьте персонализацию (по желанию)</b> Вставьте в текст <code>{имя}</code> — при рассылке оно заменится на имя обращения каждого получателя. Пример: <code>Привет, {имя}! Приглашаем на турнир.</code></li>
+        <li><b>Предпросмотр</b> Нажмите <span class="btnlabel">👁 Предпросмотр</span> — бот покажет, как пост будет выглядеть. Это обязательный шаг перед рассылкой.</li>
+        <li><b>Рассылка</b> Подтвердите — пост уйдёт всем подписчикам. По окончании бот пришлёт отчёт (сколько доставлено). Передумали — <span class="btnlabel">🚫 Отмена</span>.</li>
+      </ol>
+
+      <h3>🖼 Приглашение-картинка (персональное для каждого)</h3>
+      <p>Бот берёт ваш шаблон, находит на нём область по цвету и вписывает имя каждого подписчика — получается персональная картинка каждому.</p>
+      <ol class="steps">
+        <li><b>Запустите мастер</b> Нажмите <span class="btnlabel">🖼 Приглашение</span>.</li>
+        <li><b>Пришлите чистый шаблон</b> Картинка-фон приглашения <b>без имени</b> — как она должна выглядеть у получателя.</li>
+        <li><b>Пришлите шаблон с маркером</b> Тот же шаблон, но с <b>ярким прямоугольником</b> в том месте, где должно стоять имя. По умолчанию цвет маркера — пурпурный <code>#FF00FF</code>. Если прямоугольник другого цвета — сначала напишите его (название или HEX, например <code>#00FF00</code>), потом пришлите картинку. Нарисовать прямоугольник можно хоть в Paint.</li>
+        <li><b>Предпросмотр</b> Бот покажет пример готовой картинки с именем — проверьте цвет, шрифт и расположение.</li>
+        <li><b>Рассылка</b> Подтвердите — каждый подписчик получит свою персональную картинку.</li>
+      </ol>
+      <div class="note ok"><b>Совет.</b> Маркер должен заметно контрастировать с фоном — так бот точно найдёт область для имени.</div>
+
+      <h3>👥 Подписчики и 👮 Админы</h3>
+      <div class="grid2">
+        <div class="card feat"><div class="ico">👥</div><div><h3>Подписчики</h3><p>Кнопка <span class="btnlabel">👥 Подписчики</span> — сколько человек сейчас подписано.</p></div></div>
+        <div class="card feat"><div class="ico">👮</div><div><h3>Админы</h3><p>Кнопка <span class="btnlabel">👮 Админы</span> (только у владельца) — список и управление модераторами. Владельца из конфига убрать нельзя.</p></div></div>
+      </div>
+    </section>
+
+    <!-- ROLES -->
+    <section id="roles">
+      <h2><span class="num">07</span>Роли и права</h2>
+      <p class="sub">Набор кнопок зависит от роли — бот показывает только доступное.</p>
+      <div class="grid3">
+        <div class="role">
+          <h4>👤 Пользователь</h4>
+          <div class="body">
+            <span class="btnlabel">🔔 Подписаться</span><span class="btnlabel">🔕 Отписаться</span>
+            <span class="btnlabel">🆔 Мой ID</span><span class="btnlabel">ℹ️ Помощь</span>
+          </div>
+        </div>
+        <div class="role">
+          <h4>🛡 Админ (модератор)</h4>
+          <div class="body">
+            <span class="btnlabel">📢 Создать пост</span><span class="btnlabel">🖼 Приглашение</span>
+            <span class="btnlabel">👥 Подписчики</span>
+            <span style="color:var(--muted);font-size:13px;display:block;margin-top:6px">+ все кнопки пользователя</span>
+          </div>
+        </div>
+        <div class="role">
+          <h4>👑 Супер-админ (владелец)</h4>
+          <div class="body">
+            <span class="btnlabel">👮 Админы</span>
+            <span style="color:var(--muted);font-size:13px;display:block;margin-top:6px">+ все кнопки админа. Задаётся в конфиге, убрать через бота нельзя.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DEPLOY -->
+    <section id="deploy">
+      <h2><span class="num">08</span>Как бот развёрнут</h2>
+      <p class="sub">От исходного кода до работающего 24/7 бота.</p>
+      <p>Telegram-сервис упакован в <b>Docker</b> и запущен на зарубежном VPS — из российских
+      дата-центров Telegram недоступен, поэтому сервер обязан быть за рубежом (ЕС).</p>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Параметр</th><th>Значение</th></tr></thead>
+          <tbody>
+            <tr><td>Хостинг</td><td>VPS в <b>Нидерландах</b>, оплата из РФ картой «Мир»</td></tr>
+            <tr><td>ОС / ресурсы</td><td>Ubuntu 24.04, ~2 ГБ RAM, KVM (для Docker)</td></tr>
+            <tr><td>Упаковка</td><td><code>Dockerfile.telegram</code> (multi-stage) + <code>docker-compose.telegram.yml</code></td></tr>
+            <tr><td>Автозапуск</td><td><code>restart: always</code> — бот сам поднимается после сбоя и перезагрузки</td></tr>
+            <tr><td>База</td><td>SQLite в постоянном томе — переживает пересборку и рестарт</td></tr>
+            <tr><td>Сеть</td><td>только исходящие (long polling); входящий порт / домен / SSL не нужны</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>Шаги развёртывания</h3>
+      <ol class="steps">
+        <li><b>Сервер</b> Аренда VPS с ЕС-локацией и оплатой из РФ (карта «Мир»), ОС Ubuntu, виртуализация KVM.</li>
+        <li><b>Docker</b> Установка Docker и Compose, добавление swap для сборки .NET.</li>
+        <li><b>Код</b> Доставка исходников на сервер и сборка образа прямо там.</li>
+        <li><b>Секреты</b> Файл <code>.env.telegram</code> с токеном бота и Telegram ID владельца (в репозиторий не попадает).</li>
+        <li><b>Запуск</b> <code>docker compose up -d --build</code> — образ собирается и бот стартует в фоне.</li>
+      </ol>
+      <div class="note warn"><b>Безопасность.</b> Токен бота никогда не хранится в репозитории (файлы
+        <code>.env*</code> и <code>*.bat</code> исключены). Если токен где-то засветился — его сразу
+        меняют в @BotFather командой <code>/revoke</code>.</div>
+    </section>
+
+    <!-- DATA -->
+    <section id="data">
+      <h2><span class="num">09</span>Данные и надёжность</h2>
+      <p class="sub">Что и где хранится, что переживает перезапуск.</p>
+      <div class="grid2">
+        <div class="card">
+          <h3 style="margin-top:0">База подписчиков</h3>
+          <p style="color:var(--muted)">SQLite, у каждого сервиса своя. В Telegram-базе — таблица
+          подписчиков (ключ — Chat ID, поле «имя обращения») и таблица динамических админов.
+          Схема создаётся автоматически при первом запуске.</p>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0">Устойчивость</h3>
+          <p style="color:var(--muted)">Устойчивый старт (повтор при обрыве сети; неверный токен —
+          фатально, чтобы не крутиться впустую). Заблокировавшие бот помечаются неактивными
+          автоматически. Скорость рассылки ограничена, чтобы не упереться в лимиты Telegram.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq">
+      <h2><span class="num">10</span>Частые вопросы</h2>
+      <p class="sub">Коротко о главном.</p>
+      <div class="tablewrap">
+        <table>
+          <tbody>
+            <tr><td><b>Нужно ли держать компьютер включённым?</b></td><td>Нет. Бот работает на сервере 24/7, ваш компьютер можно выключать.</td></tr>
+            <tr><td><b>Почему сервер за границей?</b></td><td>Из российских дата-центров Telegram Bot API недоступен. Netherlands-сервер видит Telegram нормально.</td></tr>
+            <tr><td><b>Потеряются ли подписчики при обновлении?</b></td><td>Нет. База лежит в постоянном томе и переживает пересборку и перезагрузку.</td></tr>
+            <tr><td><b>Работает ли ВК уже сейчас?</b></td><td>ВК-сервис принимает подписки; интерфейс модератора для рассылки из ВК — следующая доработка.</td></tr>
+            <tr><td><b>Как стать модератором?</b></td><td>Владелец добавляет ваш Telegram ID (кнопка <span class="btnlabel">🆔 Мой ID</span>) через <span class="btnlabel">👮 Админы</span>.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p><b>WRPF Notification Bot</b> — уведомления о турнирах федерации пауэрлифтинга WRPF.</p>
+    <p>Стек: .NET 9 · Telegram.Bot · SkiaSharp · SQLite · Docker. Telegram-бот развёрнут и работает 24/7.</p>
+  </div>
+</footer>
+
+<button class="theme-toggle" id="tt" aria-label="Сменить тему">🌗 Тема</button>
+<script>
+  (function(){
+    var root=document.documentElement, btn=document.getElementById('tt');
+    function cur(){ return root.getAttribute('data-theme') ||
+      (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark':'light'); }
+    btn.addEventListener('click', function(){
+      root.setAttribute('data-theme', cur()==='dark' ? 'light':'dark');
+    });
+  })();
+</script>
+</body>
+</html>
